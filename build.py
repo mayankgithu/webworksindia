@@ -266,7 +266,7 @@ def footer(scripts=""):
    <div>{brand()}<p>Websites, software, SEO and automation for businesses in Lucknow and across India. Designed and built in-house.</p>
     <a class="btn btn--wa btn--sm" style="margin-top:22px" href="{wa("Hello Web Works India, I'd like to discuss a project.")}" target="_blank" rel="noopener">{WA_ICO}Chat on WhatsApp</a></div>
    <div><h4>Services</h4><ul>{sv}</ul></div>
-   <div><h4>Studio</h4><ul><li><a href="/work/">Work</a></li><li><a href="/about">About</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/about#process">How we work</a></li><li><a href="/audit">Free website audit</a></li><li><a href="/contact">Contact</a></li><li><a href="/crm/">Team login</a></li></ul></div>
+   <div><h4>Studio</h4><ul><li><a href="/work/">Work</a></li><li><a href="/about">About</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/about#process">How we work</a></li><li><a href="/audit">Free website audit</a></li><li><a href="/contact">Contact</a></li><li><a href="/privacy-policy">Privacy policy</a></li><li><a href="/crm/">Team login</a></li></ul></div>
    <div><h4>Visit</h4><ul><li class="muted">{"<br>".join(ADDRESS)}</li><li><a href="https://www.google.com/maps/search/?api=1&query={MAP_Q}" target="_blank" rel="noopener">Open in Google Maps</a></li><li><a href="{wa("Hello Web Works India")}" target="_blank" rel="noopener">WhatsApp {pretty(WHATSAPP)}</a></li>{mail}</ul></div>
   </div>
   <div class="foot-word" aria-hidden="true">Web Works</div>
@@ -959,6 +959,43 @@ def contact():
 '''
     page("public/contact.html", "Contact — Web Works India, Lucknow", "Start a project with Web Works India. WhatsApp us, visit our office on Sitapur Road, Lucknow, or send an enquiry.", "/contact", "contact", body)
 
+def privacy():
+    mail = f' or email <a href="mailto:{EMAIL}">{EMAIL}</a>' if EMAIL else ""
+    sec = lambda h, t: f'<h2>{h}</h2>{t}'
+    body = f'''
+<section class="p-hero"><div class="bg-grid"></div><div class="wrap">
+ <div class="crumbs"><a href="/">Home</a><i>/</i><span>Privacy policy</span></div>
+ <span class="label">Last updated 30 November 2026</span>
+ <h1 class="h1" style="margin-top:22px;max-width:16ch">Privacy policy</h1>
+</div></section>
+<style>.legal{{max-width:760px}}.legal h2{{font-size:1.35rem;margin:38px 0 12px}}.legal p,.legal li{{color:var(--muted,#a9b0bd);line-height:1.75}}.legal ul{{padding-left:20px;margin:0}}.legal li{{margin:6px 0}}.legal a{{text-decoration:underline}}</style>
+<section class="sec" style="padding-top:0"><div class="wrap legal">
+ <p>This policy explains what Web Works India ("we", "us"), a technology studio at {", ".join(ADDRESS)}, collects when you use www.webworksindia.in or message us on WhatsApp, and how we use it.</p>
+ {sec("What we collect", '''<ul>
+  <li><b>Enquiries:</b> your name, WhatsApp number, email (if you give it) and what you tell us about your project, when you fill a form on this site.</li>
+  <li><b>Free website audit:</b> the website address you ask us to check.</li>
+  <li><b>WhatsApp messages:</b> your number, your WhatsApp profile name and the messages you send to our WhatsApp Business number, including messages answered by our automated assistant.</li>
+  <li><b>Basic technical data:</b> your IP address and browser type in our server logs, kept to keep the site secure and working.</li>
+ </ul>''')}
+ {sec("How we use it", '''<ul>
+  <li>To reply to you, prepare quotes and deliver the work you ask for.</li>
+  <li>To send you messages about your enquiry or project on WhatsApp or email.</li>
+  <li>To send occasional updates and offers on WhatsApp, only if you have agreed to receive them. Reply STOP at any time to stop them.</li>
+  <li>To keep our website and systems secure.</li>
+ </ul><p>We do not sell your personal data.</p>''')}
+ {sec("Who we share it with", '''<p>Only with the services that help us run our business, and only as much as they need:</p><ul>
+  <li><b>Meta (WhatsApp Business Platform):</b> to send and receive WhatsApp messages.</li>
+  <li><b>Render:</b> hosts this website and our systems.</li>
+  <li><b>Neon:</b> stores our database.</li>
+  <li><b>Brevo:</b> sends our emails.</li>
+  <li><b>Anthropic:</b> powers our automated WhatsApp assistant, which reads the messages you send so it can reply.</li>
+ </ul><p>We may also share data when the law requires it.</p>''')}
+ {sec("How long we keep it", "<p>We keep enquiry and project details for as long as we work together and for up to 3 years after, unless the law requires longer. You can ask us to delete your data earlier.</p>")}
+ {sec("Your choices", f"<p>You can ask us to see, correct or delete the personal data we hold about you, or stop messages from us. Message us on WhatsApp at {pretty(WHATSAPP)}{mail}, and we will act within 30 days.</p>")}
+ {sec("Changes", "<p>If we change this policy, we will update this page and the date at the top.</p>")}
+</div></section>'''
+    page("public/privacy-policy.html", "Privacy policy — Web Works India", "How Web Works India collects, uses and protects your personal data on its website and WhatsApp.", "/privacy-policy", "", body)
+
 def notfound():
     body = f'''<section class="p-hero" style="min-height:90vh;display:flex;align-items:center"><div class="bg-grid"></div><div class="wrap">
  <span class="label" data-scramble>Error 404 · signal lost</span>
@@ -980,8 +1017,8 @@ index()
 services_index(); urls.append("/services/")
 for i, s in enumerate(SERVICES):
     service_page(i, s); urls.append(f"/services/{s['id']}")
-work(); about(); pricing(); audit(); contact(); notfound()
-urls += ["/work/", "/about", "/pricing", "/audit", "/contact"]
+work(); about(); pricing(); audit(); contact(); privacy(); notfound()
+urls += ["/work/", "/about", "/pricing", "/audit", "/contact", "/privacy-policy"]
 for i, p in enumerate(PROJECTS):
     case_page(i, p); urls.append(f"/work/{p['id']}")
 extras(urls)
