@@ -365,7 +365,7 @@ WHY = [("Price", "A written fixed price or milestones, agreed before work starts
        ("Support", "One WhatsApp number to a developer who knows your project", "Ticket queues and a new person every time"),
        ("Reporting", "Monthly report on calls, enquiries and rankings", "Traffic charts that don't connect to sales")]
 
-CLIENT_LOGOS = [("thtpro", "The Home Tuitions", "thehometuitions-com"), ("rrp", "Radhey Radhey Pandit Ji", "radheyradheypanditji"), ("cmt", "Connect My Tutor", "connectmytutor")]
+CLIENT_LOGOS = [("gotripa", "GoTripA", "gotripa"), ("thtpro", "The Home Tuitions", "thehometuitions-com"), ("rrp", "Radhey Radhey Pandit Ji", "radheyradheypanditji"), ("cmt", "Connect My Tutor", "connectmytutor")]
 
 def logo_strip(label="Platforms we've built"):
     tiles = "".join(f'<a class="logo-tile" href="/work/{pid}" title="{name}"><img src="/img/work/logo-{k}.webp" alt="{name}" loading="lazy" decoding="async"></a>' for k, name, pid in CLIENT_LOGOS)
@@ -610,6 +610,20 @@ def service_page(i, s):
 # ====== REAL PROJECTS ======
 # Screenshots live in public/img/work/<key>-{tall,phone}.webp (captured from the live sites).
 PROJECTS = [
+ dict(id="gotripa", key="gotripa", name="GoTripA", sub="Travel agency website and admin panel", url="https://gootripa.com", domain="gootripa.com",
+  kind="Travel agency platform", accent="#F7931E", year="Live",
+  summary="A travel website for a tour company selling pilgrimages and holiday packages across India and Nepal, with an admin panel that runs the packages, enquiries and quotes behind it.",
+  brief="The company plans trips over WhatsApp and phone. It needed a website that shows every package with a clear starting price, gets travellers talking to a planner in one tap, and lets the office update trips and follow up enquiries without calling a developer.",
+  built=[("Packages and destinations", "Every trip has its own page with the plan, photos and starting price, grouped by destination and kind of trip."),
+         ("Trip planner form", "Travellers pick dates, people, hotel and budget, and the planner gets it all in one place."),
+         ("Instant quote for planners", "The panel works out an estimate from saved rates, ready to send on WhatsApp."),
+         ("WhatsApp and call first", "One tap to chat or call from every page, with a fixed bar at the bottom on phones."),
+         ("Live Google reviews", "The rating and traveller reviews come straight from Google and refresh on their own."),
+         ("Enquiry follow-ups", "Each enquiry moves from new to confirmed with notes and follow-up dates."),
+         ("Alerts on the phone", "The team gets a phone notification and an email when an enquiry comes in."),
+         ("Edit everything yourself", "Packages, prices, photos, page text and team logins are all changed from the admin panel.")],
+  stack=["Node.js", "Express", "PostgreSQL", "Web push", "Google reviews"],
+  services=["websites", "erp-crm", "seo"]),
  dict(id="thehometuitions-com", key="thtpro", name="The Home Tuitions", sub="THT Pro platform", url="https://www.thehometuitions.com", domain="thehometuitions.com",
   kind="Tutor marketplace", accent="#F97316", year="Live",
   summary="A two-sided marketplace that matches parents in Lucknow with verified home tutors, run by an admin team that checks every tutor and every requirement.",
@@ -698,7 +712,7 @@ def work():
  <div class="crumbs"><a href="/">Home</a><i>/</i><span>Work</span></div>
  <span class="label" data-scramble>Selected work</span>
  <h1 class="h1 split" style="margin-top:22px;max-width:15ch">Platforms that run real businesses.</h1>
- <p class="lede" data-rv>Marketplaces, booking systems and lead-generation websites that are live today, used by parents, tutors, families and pandits every day. Open any of them, they're real.</p>
+ <p class="lede" data-rv>Marketplaces, booking systems and lead-generation websites that are live today, used by parents, tutors, travellers, families and pandits every day. Open any of them, they're real.</p>
  <div class="stats stats--sm" data-stagger style="margin-top:44px">
   <div><b data-count="{len(PROJECTS)}">{len(PROJECTS)}</b><span>live client platforms</span></div>
   <div><b data-count="{n_market}">{n_market}</b><span>two-sided marketplaces</span></div>
@@ -725,7 +739,7 @@ def work():
 
 {mega('Your project <span class="grad">could be next.</span>', "Tell us what you want to build and we'll show you the work closest to it.")}
 '''
-    page("public/work/index.html", "Work — Web Works India", "Live platforms built by Web Works India: tutor marketplaces, a pandit booking platform and lead-generation websites in Lucknow.", "/work/", "work", body)
+    page("public/work/index.html", "Work — Web Works India", "Live platforms built by Web Works India: a travel agency platform, tutor marketplaces, a pandit booking platform and lead-generation websites.", "/work/", "work", body)
 
 def case_page(i, p):
     built = "".join(f'<div class="tile spot"><span class="idx">{num(k)}</span><h3>{a}</h3><p>{b}</p></div>' for k, (a, b) in enumerate(p["built"]))

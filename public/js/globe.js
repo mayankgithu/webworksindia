@@ -170,11 +170,11 @@ function init() {
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick(); }).observe(wrap);
   document.addEventListener('visibilitychange', kick);
 
+  const clock = new THREE.Clock();
   let started = null;
   const start = () => { if (started === null) started = performance.now(); kick(); };
   if (document.documentElement.classList.contains('ready')) start(); else addEventListener('wwi:ready', start, { once: true });
 
-  const clock = new THREE.Clock();
   const tmp = new THREE.Vector3();
   let labelOn = false;
   function kick() { if (!running && visible && !document.hidden && started !== null) { running = true; clock.getDelta(); requestAnimationFrame(frame); } }
