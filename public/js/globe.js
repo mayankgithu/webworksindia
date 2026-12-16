@@ -29,7 +29,7 @@ function init() {
   tilt.add(globe); scene.add(tilt);
 
   /* ---- solid core (hides the far side) ---- */
-  globe.add(new THREE.Mesh(new THREE.SphereGeometry(0.985, 64, 64), new THREE.MeshBasicMaterial({ color: 0x0d1016 })));
+  globe.add(new THREE.Mesh(new THREE.SphereGeometry(0.985, 64, 64), new THREE.MeshBasicMaterial({ color: 0xFBF6EF })));
 
   /* ---- land dots ---- */
   const bin = atob(LAND), dv = new DataView(new Uint8Array([...bin].map(c => c.charCodeAt(0))).buffer);
@@ -70,8 +70,8 @@ function init() {
       varying float vNear, vFace, vShow;
       void main(){
         vec2 c = gl_PointCoord - .5; float d = length(c); if (d > .5) discard;
-        vec3 base = mix(vec3(.62,.66,.74), vec3(1.,.55,.18), vNear);
-        float a = smoothstep(.5, .2, d) * (.25 + .75 * smoothstep(-.1, .6, vFace)) * vShow;
+        vec3 base = mix(vec3(.24,.26,.32), vec3(.93,.45,.08), vNear);
+        float a = smoothstep(.5, .25, d) * (.18 + .82 * smoothstep(-.1, .6, vFace)) * vShow * .9;
         gl_FragColor = vec4(base, a);
       }`
   });
@@ -110,7 +110,7 @@ function init() {
     g.setAttribute('position', new THREE.BufferAttribute(pts, 3));
     g.setAttribute('t', new THREE.BufferAttribute(ts, 1));
     const m = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      transparent: true, depthWrite: false,
       uniforms: { uTime: { value: 0 }, uOff: { value: idx * 0.37 }, uSpeed: { value: 0.16 + (idx % 4) * 0.03 }, uOp: { value: 0 } },
       vertexShader: `attribute float t; varying float vT; void main(){ vT = t; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
       fragmentShader: `
@@ -120,7 +120,7 @@ function init() {
           float d = head - vT;
           float trail = smoothstep(.35, 0., d) * step(0., d);
           float a = .1 + trail * .95;
-          vec3 col = mix(vec3(1.,.45,.12), vec3(1.,.82,.55), trail);
+          vec3 col = mix(vec3(.95,.45,.1), vec3(.86,.33,.02), trail);
           gl_FragColor = vec4(col, a * uOp);
         }`
     });
@@ -132,7 +132,7 @@ function init() {
   const marker = new THREE.Group();
   marker.position.copy(vec(HQ[0], HQ[1], 1.004));
   marker.lookAt(vec(HQ[0], HQ[1], 2));
-  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.018, 24), new THREE.MeshBasicMaterial({ color: 0xffb061 }));
+  const dot = new THREE.Mesh(new THREE.CircleGeometry(0.018, 24), new THREE.MeshBasicMaterial({ color: 0xE0620E }));
   const rings = [0, 1].map(() => {
     const r = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.036, 48), new THREE.MeshBasicMaterial({ color: 0xf38028, transparent: true, depthWrite: false }));
     marker.add(r); return r;

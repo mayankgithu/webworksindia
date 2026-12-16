@@ -4,10 +4,10 @@
    the page never needs more than one WebGL context. */
 import * as THREE from '/vendor/three.module.min.js';
 
-const OR = 0xF38028, HI = 0xFFB061, ICE = 0x9FE7FF, GREEN = 0x2BD46F;
+const OR = 0xEA7418, HI = 0xF59A4C, ICE = 0x0E86A8, GREEN = 0x16A34A; // tuned for the light theme
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MOBILE = matchMedia('(max-width: 760px)').matches || matchMedia('(pointer: coarse)').matches;
-const ADD = THREE.AdditiveBlending;
+const ADD = THREE.NormalBlending; // additive glow vanishes on a light page
 
 /* ---------- material + geometry helpers ---------- */
 const lineMat = (c = OR, o = 0.9) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o, blending: ADD, depthWrite: false });
@@ -222,7 +222,7 @@ const BUILD = {
       for (let k = 0; k < 2; k++) {
         const green = (i + k) % 2 === 0;
         const b = panel(0.5, 0.3, 0.12, green ? GREEN : HI, 0.18, 1);
-        b.add(segs([[-0.16, 0.04, 0.16, 0.04], [-0.16, -0.05, 0.06, -0.05]], 0xffffff, 0.7));
+        b.add(segs([[-0.16, 0.04, 0.16, 0.04], [-0.16, -0.05, 0.06, -0.05]], 0x1B1E26, 0.7));
         b.userData = { ring: g, r, off: k * Math.PI + i, sp: 0.35 + i * 0.1 };
         bubbles.push(b); root.add(b);
       }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generates the public website pages. Edit content here, then run: python3 build.py"""
-import os, glob, html, urllib.parse
+import os, glob, html, json, urllib.parse
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 # ====== BUSINESS DETAILS ======
@@ -71,6 +71,16 @@ IC = {
  "bell": I('<path d="M8 22V14a8 8 0 0 1 16 0v8l2 3H6z"/><path d="M13 28h6"/>'),
  "rupee": I('<path d="M9 6h14M9 12h14M9 6h4a6 6 0 0 1 0 12H9l11 10"/>'),
  "team": I('<circle cx="11" cy="11" r="4"/><circle cx="23" cy="12" r="3"/><path d="M3 27a8 8 0 0 1 16 0M19 22a6 6 0 0 1 10 5"/>'),
+ "inbox": I('<path d="M4 18h7l2 3h6l2-3h7"/><path d="M4 18 8 6h16l4 12v7H4z"/>'),
+ "tpl": I('<rect x="5" y="4" width="22" height="24" rx="2.5"/><path d="M10 10h12M10 15h12M10 20h7"/><path d="m20 22 2 2 4-4"/>'),
+ "mega": I('<path d="M5 13v6h4l10 6V7L9 13z"/><path d="M23 12a5 5 0 0 1 0 8M9 19l2 7h3l-1-7"/>'),
+ "spark": I('<path d="M16 3c1 6 3 9 9 10-6 1-8 4-9 10-1-6-3-9-9-10 6-1 8-4 9-10z"/><path d="M26 22c.4 2 1 3 3 3.5-2 .5-2.6 1.5-3 3.5-.4-2-1-3-3-3.5 2-.5 2.6-1.5 3-3.5z"/>'),
+ "tag": I('<path d="M4 15V5h10l14 14-10 10z"/><circle cx="10" cy="11" r="2"/>'),
+ "qr": I('<rect x="4" y="4" width="9" height="9" rx="1"/><rect x="19" y="4" width="9" height="9" rx="1"/><rect x="4" y="19" width="9" height="9" rx="1"/><path d="M19 19h3v3h-3zM25 19h3M19 25h3M25 25h3v3h-3z"/>'),
+ "sheet": I('<rect x="5" y="4" width="22" height="24" rx="2.5"/><path d="M5 11h22M5 18h22M13 4v24"/>'),
+ "plug": I('<path d="M11 4v7M21 4v7M7 11h18v5a9 9 0 0 1-18 0z"/><path d="M16 25v4"/>'),
+ "chart": I('<path d="M4 27h24"/><path d="M7 21l6-6 5 4 9-10"/><path d="M22 9h5v5"/>'),
+ "loop": I('<path d="M26 12A10 10 0 0 0 8 9L5 12M6 20a10 10 0 0 0 18 3l3-3"/><path d="M5 6v6h6M27 26v-6h-6"/>'),
  "wa": '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4c-1-1.6-1.5-3.4-1.5-5.2 0-5.4 4.4-9.8 9.8-9.8 2.6 0 5.1 1 6.9 2.9 1.8 1.8 2.9 4.3 2.9 6.9 0 5.4-4.4 9.8-9.8 9.8zm8.4-18.2C18.1 1.3 15.1.1 12 .1 5.5.1.1 5.5.1 12c0 2.1.5 4.1 1.6 5.9L0 24l6.3-1.7c1.7.9 3.7 1.4 5.7 1.4 6.5 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.2-3.5-8.2z"/></svg>',
 }
 
@@ -201,7 +211,7 @@ MARK_DEFS = '''<svg width="0" height="0" style="position:absolute" aria-hidden="
  </defs>
 </svg>'''
 
-NAV = [("/services/", "Services", "services"), ("/work/", "Work", "work"), ("/about", "About", "about"), ("/pricing", "Pricing", "pricing"), ("/audit", "Free audit", "audit"), ("/contact", "Contact", "contact")]
+NAV = [("/services/", "Services", "services"), ("/whatsapp-api", "WhatsApp API", "wa"), ("/work/", "Work", "work"), ("/about", "About", "about"), ("/pricing", "Pricing", "pricing"), ("/audit", "Free audit", "audit"), ("/contact", "Contact", "contact")]
 
 def head(title, desc, path, intro=False):
     pre = ("try{if(sessionStorage.getItem('wwi-pt')){c.add('pt-enter','no-intro');sessionStorage.removeItem('wwi-pt')}"
@@ -214,7 +224,7 @@ def head(title, desc, path, intro=False):
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
-<meta name="theme-color" content="#0B0D12">
+<meta name="theme-color" content="#FBF8F4">
 <link rel="canonical" href="{SITE}{path}">
 <meta property="og:type" content="website"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:image" content="{SITE}/img/og.jpg"><meta property="og:url" content="{SITE}{path}">
 <meta name="twitter:card" content="summary_large_image">
@@ -266,7 +276,7 @@ def footer(scripts=""):
    <div>{brand()}<p>Websites, software, SEO and automation for businesses in Lucknow and across India. Designed and built in-house.</p>
     <a class="btn btn--wa btn--sm" style="margin-top:22px" href="{wa("Hello Web Works India, I'd like to discuss a project.")}" target="_blank" rel="noopener">{WA_ICO}Chat on WhatsApp</a></div>
    <div><h4>Services</h4><ul>{sv}</ul></div>
-   <div><h4>Studio</h4><ul><li><a href="/work/">Work</a></li><li><a href="/about">About</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/about#process">How we work</a></li><li><a href="/audit">Free website audit</a></li><li><a href="/contact">Contact</a></li><li><a href="/privacy-policy">Privacy policy</a></li><li><a href="/crm/">Team login</a></li></ul></div>
+   <div><h4>Studio</h4><ul><li><a href="/whatsapp-api">WhatsApp Business API</a></li><li><a href="/work/">Work</a></li><li><a href="/about">About</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/about#process">How we work</a></li><li><a href="/audit">Free website audit</a></li><li><a href="/contact">Contact</a></li><li><a href="/privacy-policy">Privacy policy</a></li><li><a href="/crm/">Team login</a></li></ul></div>
    <div><h4>Visit</h4><ul><li class="muted">{"<br>".join(ADDRESS)}</li><li><a href="https://www.google.com/maps/search/?api=1&query={MAP_Q}" target="_blank" rel="noopener">Open in Google Maps</a></li><li><a href="{wa("Hello Web Works India")}" target="_blank" rel="noopener">WhatsApp {pretty(WHATSAPP)}</a></li>{mail}</ul></div>
   </div>
   <div class="foot-word" aria-hidden="true">Web Works</div>
@@ -356,6 +366,78 @@ def crm_mock():
   </div>
  </div>
  <p class="mock-note">Our in-house CRM · sample data shown</p>'''
+
+# ====== WHATSAPP API (Web Works Connect) ======
+WA_FEATURES = [
+ ("inbox", "One inbox for the team", "Every chat in one place with photos, files and voice notes. Assign chats, add notes and saved replies, and see the 24-hour window."),
+ ("tpl", "Templates, approved", "Write templates with buttons, media and variables, send them to Meta for approval, and see the result arrive by itself."),
+ ("mega", "Broadcast campaigns", "Send to a tag, everyone or a CSV list, schedule it, and watch sent, delivered, read and replied live. Failed messages can be retried."),
+ ("spark", "AI agent on WhatsApp", "Answers customers day and night in Hindi, English or Hinglish from your details, PDFs and rate cards, and hands over to your team when needed."),
+ ("bot", "Auto-replies and keywords", "Welcome and away messages, keyword replies, and STOP or \"band karo\" opt-outs handled automatically."),
+ ("tag", "Contacts, tags and fields", "Import from CSV, tag in bulk, filter by any field, and see one person's messages, campaigns and replies together."),
+ ("qr", "Tracked links and QR codes", "Know which poster, ad or page started a chat. People who come through a link are tagged on the way in."),
+ ("sheet", "Google Sheets sync", "New rows in a shared sheet become contacts every hour, with a tag, and extra columns become fields."),
+ ("plug", "API and webhooks", "Send messages and add contacts from your own software, and receive every incoming message at your URL, signed."),
+ ("chart", "Spend and delivery reports", "This month's paid and free messages by category, straight from Meta's counts, with a CSV of every campaign."),
+ ("team", "Team logins and many numbers", "Admin and agent logins, and several WhatsApp numbers in one place, each with its own settings."),
+ ("shield", "Nothing gets lost", "Every message is saved before Meta gets its OK, and photos and documents are kept after Meta deletes them at 30 days."),
+]
+
+# What the THT WhatsApp number does with the CRM (from the live bot <-> THT Pro integration)
+ECO_IN = ["A parent asks for a tutor", "A teacher wants to join", "Someone gives a missed call", "A template button is tapped", "Demo class feedback", "“Band karo”"]
+ECO_OUT = ["Enquiry on a counsellor's desk", "Tutor lead for the tutor team", "Live status sent back to the parent", "Feedback and notes on the job", "Re-asked next month, automatically", "Opt-out saved in the CRM"]
+ECO_LINKS = [
+ ("New requirement", "A parent's class, subject, board and area from the chat become an enquiry in the CRM, and a counsellor is pinged."),
+ ("Join as a tutor", "A new teacher becomes a tutor lead for the tutor team. A teacher who is already registered gets a login nudge instead."),
+ ("Where's my tutor?", "Parents ask about their requirement and the bot answers with the live status from the CRM."),
+ ("Interested in a job", "A tutor's interest in a tuition job is recorded against that job."),
+ ("Demo feedback", "Parents and tutors give feedback after the demo class, and it is saved with notes on the job."),
+ ("Change or rate a tutor", "Requests to change a tutor and ratings go straight to the team that handles them."),
+ ("Teacher check-ins", "Regular check-ins with teachers, and a teacher who stops is marked in the CRM."),
+ ("Missed calls", "A missed call on the business number turns into a lead, so nobody is lost."),
+ ("Talk to a counsellor", "Anyone can ask for a person. The chat is handed over and a summary is saved in the CRM."),
+ ("“Maybe later”", "A parent who is not ready yet is asked again about a month later, without anyone remembering to do it."),
+ ("Opt-outs", "“Stop” or “band karo” is synced to the CRM, so that number is never messaged again."),
+ ("Delivery status", "Sent, delivered and read for every message flows back into the CRM."),
+]
+
+def wa_phone(extra=""):
+    return f'''<div class="wa-stage{extra}" aria-hidden="true">
+  <div class="wa-phone">
+   <div class="wa-top"><span class="wa-av">TH</span><div><b>The Home Tuitions</b><small>online</small></div></div>
+   <div class="wa-chat">
+    <div class="bub in">Hi, Class 9 maths ke liye home tutor chahiye, Gomti Nagar<i>5:02 pm</i></div>
+    <div class="bub out">Namaste! Board kaunsa hai, aur class kis time chahiye?<i>5:02 pm</i></div>
+    <div class="bub in">CBSE, shaam 5 baje ke baad<i>5:03 pm</i></div>
+    <div class="bub out">Done! Aapki requirement save ho gayi. Counsellor aapko jald call karenge.<i>5:03 pm</i><span class="wa-btns"><span>Talk to counsellor</span><span>Fees kitni hogi?</span></span></div>
+   </div>
+   <div class="wa-input"><span>Message</span><i></i></div>
+  </div>
+  <div class="crm-pop">
+   <span class="crm-pop-k"><i></i>New enquiry · CRM</span>
+   <b>Class 9 · Maths · CBSE</b>
+   <small>Gomti Nagar · after 5 pm · from WhatsApp</small>
+   <span class="crm-pop-who">Assigned to a counsellor</span>
+  </div>
+ </div>'''
+
+def eco_block(label="Live example · The Home Tuitions"):
+    ins = "".join(f'<li>{x}</li>' for x in ECO_IN)
+    outs = "".join(f'<li>{x}</li>' for x in ECO_OUT)
+    links = "".join(f'<div class="tile spot eco-tile"><span class="eco-k">WhatsApp ⇄ CRM</span><h3>{a}</h3><p>{b}</p></div>' for a, b in ECO_LINKS)
+    hd = sec_head(label, "One WhatsApp number. Every message lands in the CRM.",
+                  "The Home Tuitions runs its whole tutor business on WhatsApp. Parents, tutors and the office team talk on one business number, and the WhatsApp Business API is wired straight into the THT Pro CRM we built, so every chat updates the right record without anyone copying it.")
+    return f'''{hd}
+ <div class="eco" data-rv>
+  <ul class="eco-col eco-in">{ins}</ul>
+  <div class="eco-hub">
+   <div class="eco-node eco-wa">{IC["wa"]}<b>WhatsApp Business API</b><small>one official number</small></div>
+   <div class="eco-wire"><i></i><i></i></div>
+   <div class="eco-node eco-crm">{IC["erp"]}<b>THT Pro CRM</b><small>parents · tutors · jobs · team</small></div>
+  </div>
+  <ul class="eco-col eco-out">{outs}</ul>
+ </div>
+ <div class="grid-4 eco-grid" data-stagger>{links}</div>'''
 
 # ====== PAGES ======
 WHY = [("Price", "A written fixed price or milestones, agreed before work starts", "A rough quote that grows halfway through"),
@@ -488,20 +570,35 @@ def index():
  <div data-rv>{crm_mock()}</div>
 </div></section>
 
-<section class="sec sec--alt" id="industries"><div class="wrap">
- {sec_head("[06] Who we work with", "Built for the businesses of Lucknow.", "Different businesses need different things from technology. These are the problems we solve most often.")}
+<section class="sec sec--alt" id="whatsapp"><div class="wrap wa-home">
+ <div>
+  <span class="label" data-scramble>[06] WhatsApp Business API</span>
+  <h2 class="h2 split" style="margin-top:22px">WhatsApp that talks to your CRM.</h2>
+  <p class="lede" data-rv style="margin-top:22px">Our own platform on Meta's official API: a team inbox, approved templates, campaigns and an AI agent that replies in Hinglish. For The Home Tuitions, every chat updates their CRM by itself.</p>
+  <ul class="feat" data-stagger>
+   <li>{IC["inbox"]}<div><b>One inbox for the team</b><span>Assign chats, add notes, and never lose a lead in someone's phone.</span></div></li>
+   <li>{IC["spark"]}<div><b>AI agent, 24x7</b><span>Answers from your rate card in Hindi, English or Hinglish.</span></div></li>
+   <li>{IC["plug"]}<div><b>Connected to your CRM</b><span>Enquiries, feedback and opt-outs land on the right record.</span></div></li>
+  </ul>
+  <div class="actions"><a class="btn" href="/whatsapp-api" data-magnetic>Explore WhatsApp API {ARROW}</a><span class="mono muted" style="align-self:center;font-size:.85rem">From ₹499 a month</span></div>
+ </div>
+ <div data-rv>{wa_phone()}</div>
+</div></section>
+
+<section class="sec" id="industries"><div class="wrap">
+ {sec_head("[07] Who we work with", "Built for the businesses of Lucknow.", "Different businesses need different things from technology. These are the problems we solve most often.")}
  <div class="grid-4" data-stagger>{ind}</div>
 </div></section>
 
 <section class="sec" id="stack"><div class="wrap">
- {sec_head("[07] Technology", "Modern, proven tools. No lock-in.", "We choose technology for speed, security and how easy it will be to maintain in five years. Everything we use is widely known, so you're never stuck with one developer.")}
+ {sec_head("[08] Technology", "Modern, proven tools. No lock-in.", "We choose technology for speed, security and how easy it will be to maintain in five years. Everything we use is widely known, so you're never stuck with one developer.")}
  <div class="stack" data-stagger>{stk}</div>
 </div></section>
 
 <section class="sec" style="padding-top:0"><div class="wrap">
  <div class="band" data-rv>
   <div>
-   <span class="label" data-scramble>[08] Free website audit</span>
+   <span class="label" data-scramble>[09] Free website audit</span>
    <h2 class="h2 split" style="margin-top:22px;font-size:clamp(2rem,3.8vw,3.4rem)">Find out why your website isn't bringing enquiries.</h2>
    <ul class="check"><li>Speed on mobile and Core Web Vitals</li><li>Google indexing and SEO basics</li><li>Security, contact flow and two local competitors</li></ul>
    <div class="actions"><a class="btn" href="/audit" data-magnetic>Get my free audit {ARROW}</a></div>
@@ -511,7 +608,7 @@ def index():
 </div></section>
 
 <section class="sec sec--alt" id="faq"><div class="wrap">
- {sec_head("[09] Questions", "Before you ask.", center=True)}
+ {sec_head("[10] Questions", "Before you ask.", center=True)}
  {faq_block(FAQS)}
 </div></section>
 
@@ -547,6 +644,7 @@ def service_page(i, s):
     inc = "".join(f"<li>{x}</li>" for x in s["includes"])
     chips = "".join(f"<span>{t}</span>" for t in s["tech"])
     others = [SERVICES[(i + k) % N] for k in range(1, 5)]
+    wa_band = f'''<section class="sec"><div class="wrap"><div class="band" data-rv><div><span class="label">Our WhatsApp platform</span><h2 class="h2" style="margin-top:22px;font-size:clamp(2rem,3.6vw,3.2rem)">Web Works Connect: our own inbox, campaigns and AI for WhatsApp.</h2><div class="actions"><a class="btn" href="/whatsapp-api" data-magnetic>See WhatsApp API {ARROW}</a></div></div>{wa_phone()}</div></div></section>'''
     oth = "".join(f'<a class="other spot" href="/services/{o["id"]}" data-holo-host>{holo(o["id"])}<div><b>{o["name"]}</b><span>{o["short"]}</span></div></a>' for o in others)
     body = f'''
 <section class="p-hero p-hero--split"><div class="bg-grid"></div><div class="wrap">
@@ -579,6 +677,7 @@ def service_page(i, s):
  <div class="chips" data-stagger>{chips}</div>
 </div></section>
 
+{wa_band if s["id"] == "automation" else ""}
 {related_work(s["id"])}
 
 <section class="sec"><div class="wrap">
@@ -635,9 +734,12 @@ PROJECTS = [
          ("Live tuition-job feed", "Approved requirements stream to tutors across the site."),
          ("Attendance and affiliates", "Class attendance tracking and a referral program for partners."),
          ("Installable web app", "Parents and tutors can add it to their home screen like an app."),
-         ("Search pages", "Pages for every subject, class, board and Lucknow locality, built for Google.")],
-  stack=["Next.js 16", "React 19", "Tailwind CSS 4", "Django REST", "PostgreSQL", "Razorpay"],
-  services=["web-apps", "erp-crm", "seo"]),
+         ("Search pages", "Pages for every subject, class, board and Lucknow locality, built for Google."),
+         ("WhatsApp wired to the CRM", "The WhatsApp Business API talks to the CRM directly: enquiries, job interest, demo feedback and opt-outs land on the right desk."),
+         ("A bot that knows the CRM", "Parents ask for the status of their requirement on WhatsApp and get the live answer from the CRM."),
+         ("Follow-ups that run themselves", "Template buttons, monthly re-asks and teacher check-ins are handled without anyone typing.")],
+  stack=["Next.js 16", "React 19", "Tailwind CSS 4", "Django REST", "PostgreSQL", "Razorpay", "WhatsApp Business API"],
+  services=["web-apps", "erp-crm", "automation", "seo"], eco=True),
  dict(id="radheyradheypanditji", key="rrp", name="Radhey Radhey Pandit Ji", sub="Pandit booking marketplace", url="https://www.radheyradheypanditji.in", domain="radheyradheypanditji.in",
   kind="Booking marketplace", accent="#B4472A", year="Live",
   summary="A Hindi-first booking platform for verified pandits in Lucknow, Kanpur, Prayagraj and Varanasi, with fixed dakshina packages and a dashboard for pandits.",
@@ -727,7 +829,7 @@ def work():
 <section class="sec sec--alt"><div class="wrap">
  <div class="case spot hud" data-rv>
   <div>
-   <span class="badge" style="background:rgba(63,191,119,.14);color:#6FE0A0">In-house · in production</span>
+   <span class="badge" style="background:rgba(30,158,90,.1);color:#15803D">In-house · in production</span>
    <h2 class="h2" style="margin-top:20px;font-size:clamp(2rem,3.6vw,3.2rem)">Web Works CRM</h2>
    <p class="lede" style="margin-top:18px">Our own lead and project system. Every enquiry from this website lands in it within seconds, gets an owner and a follow-up date, and moves through a pipeline to payment.</p>
    <div class="tags"><span>Node.js</span><span>PostgreSQL</span><span>Role-based logins</span><span>Email alerts</span><span>Pipeline</span></div>
@@ -751,6 +853,10 @@ def case_page(i, p):
  <div class="chips" data-stagger>{stack}</div>
 </div></section>''' if p["stack"] else ""
     nxt = PROJECTS[(i + 1) % len(PROJECTS)]
+    eco_sec = f'''<section class="sec sec--alt" id="whatsapp"><div class="bg-grid"></div><div class="wrap">
+ {eco_block()}
+ <div class="actions" data-rv style="margin-top:38px"><a class="btn" href="/whatsapp-api" data-magnetic>WhatsApp API for your business {ARROW}</a></div>
+</div></section>''' if p.get("eco") else ""
     body = f'''
 <section class="p-hero case-hero" style="--acc:{p["accent"]}"><div class="bg-grid"></div><div class="wrap">
  <div class="crumbs"><a href="/">Home</a><i>/</i><a href="/work/">Work</a><i>/</i><span>{num(i)}</span></div>
@@ -781,6 +887,7 @@ def case_page(i, p):
  <div class="grid-4" data-stagger>{built}</div>
 </div></section>
 
+{eco_sec}
 {stack_sec}
 
 <section class="sec sec--alt"><div class="wrap">
@@ -908,6 +1015,100 @@ def pricing():
          "Website packages from ₹14,999, e-commerce from ₹49,999, SEO from ₹11,999/month and care plans from ₹1,499/month. Clear prices, written quotes.",
          "/pricing", "pricing", body)
 
+WA_FAQ = [
+ ("Is this the official WhatsApp Business API?", "Yes. Messages go through Meta's own WhatsApp Cloud API. There is no unofficial software or browser trick in between, and your number is registered to your own business on Meta."),
+ ("Who do I pay for the messages?", "Meta charges for template messages by category at its published rates, billed to your own card in your Meta account. We don't add a markup on Meta's charges. Our plan is a separate monthly fee for the software."),
+ ("I'm already on another WhatsApp provider. Can I move?", "Yes, and your number stays the same. The old provider removes its credit line from your WhatsApp account, you add your own card in Meta, and we connect the number. Meta lets you change the default payment method only between the 5th and the 25th of a month, so we plan the switch around that."),
+ ("Can it connect to the CRM or software we already use?", "Yes. API keys let your software send messages and add contacts, and a signed webhook forwards every incoming message to your URL. If you'd rather not build it yourself, we build the integration for you, like we did for The Home Tuitions."),
+ ("Does the AI reply in Hindi?", "Yes. It answers in Hindi, English or Hinglish from the business details, questions and answers, website pages and rate cards you give it. When it can't answer, it hands the chat to your team."),
+ ("Can a person take over from the bot?", "Yes. When someone on your team replies, they take the chat over and the bot stays quiet for 12 hours. One click hands it back to the bot."),
+ ("What happens when someone says stop?", "“Stop” or “band karo” opts them out at once and campaigns skip them. “Start” opts them back in."),
+]
+
+def whatsapp_api():
+    feats = "".join(f'<div class="tile spot wa-feat">{IC[ic].replace("<svg ", "<svg class=\"ico\" ", 1)}<h3>{a}</h3><p>{b}</p></div>' for ic, a, b in WA_FEATURES)
+    wa_demo = wa("Hello Web Works India, I'd like a demo of the WhatsApp Business API.")
+    wa_rate = wa("Hello Web Works India, please send the WhatsApp API rate card.")
+    wa_move = wa("Hello Web Works India, I want to move my WhatsApp number from another provider.")
+    body = f'''
+<section class="p-hero p-hero--split wa-hero"><div class="bg-grid"></div><div class="wrap">
+ <div>
+  <div class="crumbs"><a href="/">Home</a><i>/</i><span>WhatsApp API</span></div>
+  <span class="label" data-scramble>Web Works Connect · WhatsApp Business API</span>
+  <h1 class="h1 split" style="margin-top:22px">WhatsApp, wired straight into your CRM.</h1>
+  <p class="lede" data-rv>The official WhatsApp Business API with a team inbox, approved templates, campaigns and an AI agent that speaks Hinglish. Every chat updates your CRM by itself, so leads, follow-ups and feedback never sit in someone's phone.</p>
+  <div class="actions" data-rv style="margin-top:34px"><a class="btn btn--wa btn--lg" href="{wa_demo}" target="_blank" rel="noopener" data-magnetic>{WA_ICO}Book a free demo</a><a class="btn btn--ghost btn--lg" href="#plans" data-magnetic>See plans</a></div>
+  <ul class="hero-facts wa-facts" data-rv>
+   <li><b>Official Meta Cloud API</b><span>Your number, your Meta account</span></li>
+   <li><b>No markup on Meta</b><span>Message charges billed by Meta</span></li>
+   <li><b>From ₹499 a month</b><span>Plus GST · AI agent optional</span></li>
+  </ul>
+ </div>
+ <div data-rv>{wa_phone()}<p class="mock-note">Sample chat · how a parent's enquiry reaches the CRM</p></div>
+</div></section>
+
+<section class="sec" style="padding-top:clamp(40px,5vw,70px)"><div class="wrap">
+ {sec_head("[01] Everything in one place", "Built for teams that sell and support on WhatsApp.", "Web Works Connect is our own WhatsApp platform, built on Meta's official API and run from Lucknow. One login for the inbox, campaigns, the AI agent and the reports.")}
+ <div class="grid-4" data-stagger>{feats}</div>
+</div></section>
+
+<section class="sec sec--alt" id="ecosystem"><div class="bg-grid"></div><div class="wrap">
+ {eco_block("[02] Live example · The Home Tuitions")}
+ <div class="actions" data-rv style="margin-top:38px"><a class="btn" href="/work/thehometuitions-com" data-magnetic>Read the THT case study {ARROW}</a><a class="btn btn--ghost" href="{wa("Hello Web Works India, I want WhatsApp connected to my CRM like The Home Tuitions.")}" target="_blank" rel="noopener" data-magnetic>{WA_ICO}I want this for my business</a></div>
+</div></section>
+
+<section class="sec" id="ways"><div class="wrap">
+ {sec_head("[03] Three ways to start", "Pick how deep you want to go.", "Start with the inbox today and connect your CRM later. Nothing is thrown away when you move up.")}
+ <div class="grid-3 ways" data-stagger>
+  <div class="tile spot way"><span class="way-n">01</span><h3>Use our inbox</h3><p>Web Works Connect on its own: team inbox, templates, campaigns, auto-replies and reports. We set up the number with you.</p><span class="way-p">From ₹499 / month</span></div>
+  <div class="tile spot way"><span class="way-n">02</span><h3>Plug in your CRM</h3><p>Your software sends messages and adds contacts with an API key, and gets every incoming message on a signed webhook.</p><span class="way-p">+ ₹1,000 / month on Pro</span></div>
+  <div class="tile spot way way--pop"><span class="way-n">03</span><h3>We build it end to end</h3><p>A bot and CRM made around your process, like The Home Tuitions: leads, follow-ups, feedback and opt-outs, all in sync.</p><span class="way-p">From {START_PRICE["automation"]}</span></div>
+ </div>
+</div></section>
+
+<section class="sec sec--alt" id="plans"><div class="wrap">
+ <div class="wa-plan band" data-rv>
+  <div>
+   <span class="label" data-scramble>[04] Plans</span>
+   <h2 class="h2 split" style="margin-top:22px;font-size:clamp(2rem,3.8vw,3.4rem)">Simple monthly plans. Meta bills its own charges.</h2>
+   <ul class="check"><li>Plans start at ₹499 a month, plus GST</li><li>Webhook and API: ₹1,000 a month extra on Pro</li><li>AI agent sold separately, priced by the number of replies</li><li>Meta's message charges go to your own card at Meta's rates, with no markup</li></ul>
+   <div class="actions"><a class="btn btn--wa" href="{wa_rate}" target="_blank" rel="noopener" data-magnetic>{WA_ICO}Get the full rate card</a><a class="btn btn--ghost" href="{wa_demo}" target="_blank" rel="noopener" data-magnetic>Book a demo</a></div>
+  </div>
+  <div class="wa-price">
+   <span class="mono muted" style="font-size:.78rem;letter-spacing:.12em;text-transform:uppercase">Web Works Connect</span>
+   <div class="plan-price"><b>₹499</b><span>/ month onwards</span></div>
+   <p class="muted" style="margin:12px 0 0;font-size:.92rem">What each plan includes, and the AI reply packs, are in the rate card we send on WhatsApp.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="sec" id="switch"><div class="wrap crm">
+ <div>
+  <span class="label" data-scramble>[05] Switching provider</span>
+  <h2 class="h2 split" style="margin-top:22px">Already on another provider? Keep your number.</h2>
+  <p class="lede" data-rv style="margin-top:22px">Moving to your own Meta billing is mostly paperwork, and we do it with you. Your WhatsApp number stays the same.</p>
+  <a class="btn btn--wa" href="{wa_move}" target="_blank" rel="noopener" data-magnetic style="margin-top:30px">{WA_ICO}Help me switch</a>
+ </div>
+ <ol class="steps steps--wa" data-rv>
+  <li><span class="dot">01</span><div><h3>Old credit line removed</h3><p>Your current provider removes its credit line from your WhatsApp account. We give you the message to send them.</p></div></li>
+  <li><span class="dot">02</span><div><h3>Your card in Meta</h3><p>You add your own card as the default payment method. Meta allows this between the 5th and the 25th of the month.</p></div></li>
+  <li><span class="dot">03</span><div><h3>Number connected</h3><p>We connect the number to Web Works Connect, sync your approved templates from Meta and import your contacts.</p></div></li>
+  <li><span class="dot">04</span><div><h3>Live, with your team</h3><p>A test message, a short training for your team, and you're running.</p></div></li>
+ </ol>
+</div></section>
+
+<section class="sec sec--alt" id="faq"><div class="wrap">
+ {sec_head("[06] Questions", "About the WhatsApp API.", center=True)}
+ {faq_block(WA_FAQ)}
+</div></section>
+
+{mega('Put WhatsApp to <span class="grad">work.</span>', "See your own number in the inbox, a campaign report and the AI agent answering in Hinglish. The demo is free.", ("Talk to us", "/contact"))}
+'''
+    faq_ld = '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in WA_FAQ]}, ensure_ascii=False) + '</script>'
+    page("public/whatsapp-api.html", "WhatsApp Business API connected to your CRM — Web Works India",
+         "Official WhatsApp Business API with a team inbox, templates, campaigns, an AI agent in Hindi and Hinglish, and your CRM connected. Plans from ₹499 a month. Lucknow.",
+         "/whatsapp-api", "wa", body, faq_ld)
+
 def audit():
     howit = [("Send your link", "Fill in the form with your website address and WhatsApp number."), ("A developer reviews it by hand", "Speed, SEO, security, contact flow and two local competitors. No automated score."), ("Get the report on WhatsApp", "A clear list of what to fix first, within 2 working days. No obligation.")]
     hw = "".join(f'<div class="tile spot hud"><span class="idx">{num(i)}</span><h3>{a}</h3><p>{b}</p></div>' for i, (a, b) in enumerate(howit))
@@ -1031,8 +1232,8 @@ index()
 services_index(); urls.append("/services/")
 for i, s in enumerate(SERVICES):
     service_page(i, s); urls.append(f"/services/{s['id']}")
-work(); about(); pricing(); audit(); contact(); privacy(); notfound()
-urls += ["/work/", "/about", "/pricing", "/audit", "/contact", "/privacy-policy"]
+work(); about(); pricing(); audit(); contact(); privacy(); notfound(); whatsapp_api()
+urls += ["/whatsapp-api", "/work/", "/about", "/pricing", "/audit", "/contact", "/privacy-policy"]
 for i, p in enumerate(PROJECTS):
     case_page(i, p); urls.append(f"/work/{p['id']}")
 extras(urls)
