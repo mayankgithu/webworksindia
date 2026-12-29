@@ -298,53 +298,8 @@ crm.post('/clients/:id/activities', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-/* ---- projects & payments ---- */
-crm.get('/projects', wrap(async (req, res) => {
-  const st = PROJECT_STATUS.includes(req.query.status) ? req.query.status : null;
-  const { rows } = await q(`SELECT p.*, p.value::float AS value, c.name AS client, u.name AS owner,
-      (SELECT COALESCE(SUM(amount),0)::float FROM payments x WHERE x.project_id=p.id) AS paid
-    FROM projects p JOIN clients c ON c.id=p.client_id LEFT JOIN users u ON u.id=p.owner_id
-    ${st ? 'WHERE p.status=$1' : req.query.active === '1' ? `WHERE p.status IN ('planning','in_progress','review')` : ''}
-    ORDER BY CASE WHEN p.status IN ('planning','in_progress','review') THEN 0 ELSE 1 END, p.due_date NULLS LAST, p.created_at DESC LIMIT 1000`, st ? [st] : []);
-  res.json(rows);
-}));
-function projectInput(b) {
-  const p = { title: clean(b.title, 150), service: clean(b.service, 120), value: num(b.value) ?? 0, status: PROJECT_STATUS.includes(b.status) ? b.status : 'planning',
-    start_date: date(b.start_date), due_date: date(b.due_date), domain: clean(b.domain, 150), renewal_date: date(b.renewal_date), owner_id: id(b.owner_id) || null, notes: clean(b.notes, 2000) };
-  if (!p.title) return { err: 'Enter a project title.' };
-  return { p };
-}
-crm.post('/clients/:id/projects', wrap(async (req, res) => {
-  const { p, err } = projectInput(req.body || {}); if (err) return bad(res, err);
-  const cid = id(req.params.id);
-  const r = await q(`INSERT INTO projects(client_id,title,service,value,status,start_date,due_date,domain,renewal_date,owner_id,notes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-    [cid, p.title, p.service, p.value, p.status, p.start_date, p.due_date, p.domain, p.renewal_date, p.owner_id, p.notes]);
-  await log({ client: cid, user: req.user.id, body: `Project "${p.title}" added.` });
-  res.json({ ok: true, id: r.rows[0].id });
-}));
-crm.put('/projects/:id', wrap(async (req, res) => {
-  const { p, err } = projectInput(req.body || {}); if (err) return bad(res, err);
-  const pid = id(req.params.id);
-  const old = await q('SELECT client_id, status FROM projects WHERE id=$1', [pid]); if (!old.rows[0]) return bad(res, 'Project not found.', 404);
-  await q(`UPDATE projects SET title=$1,service=$2,value=$3,status=$4,start_date=$5,due_date=$6,domain=$7,renewal_date=$8,owner_id=$9,notes=$10 WHERE id=$11`,
-    [p.title, p.service, p.value, p.status, p.start_date, p.due_date, p.domain, p.renewal_date, p.owner_id, p.notes, pid]);
-  if (old.rows[0].status !== p.status) await log({ client: old.rows[0].client_id, user: req.user.id, body: `"${p.title}" moved to ${p.status.replace('_', ' ')}.` });
-  res.json({ ok: true });
-}));
-crm.delete('/projects/:id', auth('admin'), wrap(async (req, res) => { await q('DELETE FROM projects WHERE id=$1', [id(req.params.id)]); res.json({ ok: true }); }));
-crm.post('/projects/:id/payments', wrap(async (req, res) => {
-  const pid = id(req.params.id), amount = num(req.body?.amount);
-  if (!amount) return bad(res, 'Enter the amount received.');
-  const pr = await q('SELECT client_id, title FROM projects WHERE id=$1', [pid]); if (!pr.rows[0]) return bad(res, 'Project not found.', 404);
-  await q(`INSERT INTO payments(project_id, amount, paid_on, method, note, created_by) VALUES ($1,$2,COALESCE($3::date, CURRENT_DATE),$4,$5,$6)`, [pid, amount, date(req.body?.paid_on), clean(req.body?.method, 40) || null, clean(req.body?.note, 300) || null, req.user.id]);
-  await log({ client: pr.rows[0].client_id, user: req.user.id, body: `Payment of ₹${amount.toLocaleString('en-IN')} recorded for "${pr.rows[0].title}".` });
-  res.json({ ok: true });
-}));
-crm.delete('/payments/:id', auth('admin'), wrap(async (req, res) => { await q('DELETE FROM payments WHERE id=$1', [id(req.params.id)]); res.json({ ok: true }); }));
-crm.get('/payments', wrap(async (req, res) => {
-  const { rows } = await q(`SELECT x.*, x.amount::float AS amount, p.title AS project, c.name AS client, c.id AS client_id, u.name AS by_name FROM payments x JOIN projects p ON p.id=x.project_id JOIN clients c ON c.id=p.client_id LEFT JOIN users u ON u.id=x.created_by ORDER BY x.paid_on DESC, x.id DESC LIMIT 500`);
-  res.json(rows);
-}));
+/* ---- projects, work, payment plans, payments, expenses, receipts: work.js ---- */
+require('./work')(crm, { q, wrap, clean, num, date, id, bad, auth, log, digits, phoneOk, esc });
 
 /* ---- team (admin) ---- */
 crm.get('/users', auth('admin'), wrap(async (req, res) => {
@@ -379,6 +334,10 @@ crm.get('/export/:what', auth('admin'), wrap(async (req, res) => {
     leads: `SELECT l.id, l.created_at::date AS date, l.name, l.phone, l.email, l.company, l.service, l.budget, l.source, l.stage, l.value, u.name AS owner, l.next_followup, l.message FROM leads l LEFT JOIN users u ON u.id=l.owner_id ORDER BY l.id`,
     clients: `SELECT c.id, c.created_at::date AS date, c.name, c.company, c.phone, c.email, c.gstin, c.address FROM clients c ORDER BY c.id`,
     payments: `SELECT x.paid_on, c.name AS client, p.title AS project, x.amount, x.method, x.note FROM payments x JOIN projects p ON p.id=x.project_id JOIN clients c ON c.id=p.client_id ORDER BY x.paid_on`,
+    projects: `SELECT p.id, c.name AS client, p.title, p.service, p.status, p.value, (SELECT COALESCE(SUM(amount),0) FROM payments x WHERE x.project_id=p.id) AS received,
+      p.value - (SELECT COALESCE(SUM(amount),0) FROM payments x WHERE x.project_id=p.id) AS balance, (SELECT COALESCE(SUM(amount),0) FROM expenses e WHERE e.project_id=p.id) AS spent,
+      p.start_date, p.due_date, p.domain, p.renewal_date FROM projects p JOIN clients c ON c.id=p.client_id ORDER BY p.id`,
+    expenses: `SELECT e.spent_on, c.name AS client, p.title AS project, e.what, e.amount FROM expenses e JOIN projects p ON p.id=e.project_id JOIN clients c ON c.id=p.client_id ORDER BY e.spent_on`,
   }[req.params.what];
   if (!sql) return bad(res, 'Unknown export.', 404);
   const { rows, fields } = await q(sql);

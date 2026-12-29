@@ -99,6 +99,43 @@ async function init() {
     CREATE INDEX IF NOT EXISTS idx_act_client ON activities(client_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_proj_client ON projects(client_id);
     CREATE INDEX IF NOT EXISTS idx_pay_proj ON payments(project_id);
+
+    -- project work: what has to be done, the payment plan, and what the job cost us
+    ALTER TABLE projects ADD COLUMN IF NOT EXISTS renewal_amount NUMERIC(12,2);
+    ALTER TABLE projects ADD COLUMN IF NOT EXISTS link TEXT;
+    ALTER TABLE activities ADD COLUMN IF NOT EXISTS project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE;
+    CREATE TABLE IF NOT EXISTS tasks (
+      id SERIAL PRIMARY KEY,
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      done BOOLEAN NOT NULL DEFAULT FALSE,
+      done_at TIMESTAMPTZ,
+      due_date DATE,
+      sort INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS installments (
+      id SERIAL PRIMARY KEY,
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      label TEXT NOT NULL,
+      amount NUMERIC(12,2) NOT NULL,
+      due_date DATE,
+      sort INTEGER NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE TABLE IF NOT EXISTS expenses (
+      id SERIAL PRIMARY KEY,
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      amount NUMERIC(12,2) NOT NULL,
+      spent_on DATE NOT NULL DEFAULT CURRENT_DATE,
+      what TEXT NOT NULL,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS idx_task_proj ON tasks(project_id, sort, id);
+    CREATE INDEX IF NOT EXISTS idx_inst_proj ON installments(project_id, sort, id);
+    CREATE INDEX IF NOT EXISTS idx_exp_proj ON expenses(project_id);
+    CREATE INDEX IF NOT EXISTS idx_act_proj ON activities(project_id, created_at DESC);
   `);
 
   const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
